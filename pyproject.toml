@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = {text = "MIT"}
 authors = [
-    {name = "Pablo", email = "contact@timestamp-api.com"}
+    {name = "Arnaud Porcel", email = "213115109+arnwaldn@users.noreply.github.com"}
 ]
 keywords = ["timestamp", "proof-of-existence", "ed25519", "api", "fastapi"]
 
@@ -23,7 +23,16 @@ dependencies = [
     "slowapi>=0.1.9",
     "python-multipart>=0.0.18",
     "httpx>=0.28.0",
+    "click>=8.1.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/arnwaldn/timestamp-api"
+Repository = "https://github.com/arnwaldn/timestamp-api"
+Issues = "https://github.com/arnwaldn/timestamp-api/issues"
+
+[project.scripts]
+timestamp-api-cli = "app.cli:cli"
 
 [project.optional-dependencies]
 dev = [
@@ -87,6 +96,13 @@ python_version = "3.12"
 strict = true
 warn_return_any = true
 warn_unused_ignores = true
+
+# boto3/botocore ne publient pas de marqueur py.typed : les stubs officiels
+# (boto3-stubs) sont volontairement hors dependances pour ne pas alourdir
+# l'installation. On ignore donc l'absence de types pour ces deux modules.
+[[tool.mypy.overrides]]
+module = ["boto3", "boto3.*", "botocore", "botocore.*"]
+ignore_missing_imports = true
 
 [tool.coverage.run]
 source = ["app"]
