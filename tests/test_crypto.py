@@ -163,17 +163,11 @@ class TestEd25519Signer:
         sig_info = signer.sign(data)
 
         # Verify using class method with public key
-        assert (
-            Ed25519Signer.verify_with_public_key(data, sig_info.value, public_b64)
-            is True
-        )
+        assert Ed25519Signer.verify_with_public_key(data, sig_info.value, public_b64) is True
 
         # Fails with wrong public key
         _, other_public = Ed25519Signer.generate_keypair()
-        assert (
-            Ed25519Signer.verify_with_public_key(data, sig_info.value, other_public)
-            is False
-        )
+        assert Ed25519Signer.verify_with_public_key(data, sig_info.value, other_public) is False
 
     def test_deterministic_signatures(self, signer: Ed25519Signer):
         """Test that Ed25519 signatures are deterministic."""

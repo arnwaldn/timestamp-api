@@ -16,7 +16,6 @@ from app.core import generate_api_key, get_session_context
 from app.models import Client
 from app.services import BillingService
 
-
 # =============================================================================
 # CLI GROUP
 # =============================================================================
@@ -185,10 +184,10 @@ def list_clients(active_only: bool) -> None:
 
 async def _list_clients_async(active_only: bool) -> None:
     """Async implementation of list-clients."""
-    from sqlmodel import select
+    from sqlmodel import col, select
 
     async with get_session_context() as session:
-        stmt = select(Client).order_by(Client.created_at.desc())
+        stmt = select(Client).order_by(col(Client.created_at).desc())
         if active_only:
             stmt = stmt.where(Client.is_active == True)  # noqa: E712
 
@@ -200,11 +199,17 @@ async def _list_clients_async(active_only: bool) -> None:
             return
 
         click.echo()
-        click.secho(f"{'ID':<36}  {'Name':<25}  {'Email':<30}  {'Balance':>10}  {'Status':<8}", bold=True)
+        click.secho(
+            f"{'ID':<36}  {'Name':<25}  {'Email':<30}  {'Balance':>10}  {'Status':<8}", bold=True
+        )
         click.echo("-" * 120)
 
         for client in clients:
-            status = click.style("Active", fg="green") if client.is_active else click.style("Inactive", fg="red")
+            status = (
+                click.style("Active", fg="green")
+                if client.is_active
+                else click.style("Inactive", fg="red")
+            )
             balance = f"{client.prepaid_balance / 100:.2f}€"
             click.echo(
                 f"{str(client.id):<36}  {client.name[:25]:<25}  {client.email[:30]:<30}  {balance:>10}  {status}"

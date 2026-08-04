@@ -9,6 +9,7 @@ This module contains all FastAPI routes for the Timestamp API:
 
 import logging
 import re
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -159,7 +160,7 @@ async def get_attestation(
     proof_id: UUID,
     client: AuthenticatedClient,
     session: AsyncSession = Depends(get_session),
-) -> dict:
+) -> dict[str, Any]:
     """Get the signed attestation for a proof."""
     service = ProofService(session)
     proof = await service.get_proof(proof_id, client_id=client.id)

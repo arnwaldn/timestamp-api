@@ -12,7 +12,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
+from sqlmodel import col, select
 
 from app.core import get_settings
 from app.crypto import Ed25519Signer, Hasher
@@ -169,14 +169,14 @@ class BillingService:
         stmt = (
             select(BillingEvent)
             .where(BillingEvent.client_id == client_id)
-            .order_by(BillingEvent.created_at.desc())
+            .order_by(col(BillingEvent.created_at).desc())
             .offset(offset)
             .limit(limit)
         )
         result = await self._session.execute(stmt)
         return list(result.scalars().all())
 
-    async def get_balance_info(self, client: Client) -> dict:
+    async def get_balance_info(self, client: Client) -> dict[str, Any]:
         """Get detailed balance information.
 
         Args:
@@ -411,7 +411,7 @@ class ProofService:
         stmt = (
             select(Proof)
             .where(Proof.client_id == client_id)
-            .order_by(Proof.timestamp_utc.desc())
+            .order_by(col(Proof.timestamp_utc).desc())
             .limit(1)
         )
         result = await self._session.execute(stmt)
@@ -542,7 +542,7 @@ class ProofService:
         if client_id is not None:
             stmt = stmt.where(Proof.client_id == client_id)
 
-        stmt = stmt.order_by(Proof.timestamp_utc.desc())
+        stmt = stmt.order_by(col(Proof.timestamp_utc).desc())
 
         result = await self._session.execute(stmt)
         return list(result.scalars().all())
@@ -551,7 +551,7 @@ class ProofService:
         self,
         proof_id: UUID,
         input_hash: str,
-    ) -> dict:
+    ) -> dict[str, Any]:
         """Verify a proof's integrity and input hash.
 
         Args:
@@ -611,7 +611,7 @@ class ProofService:
         stmt = (
             select(Proof)
             .where(Proof.client_id == client_id)
-            .order_by(Proof.timestamp_utc.desc())
+            .order_by(col(Proof.timestamp_utc).desc())
             .offset(offset)
             .limit(limit)
         )

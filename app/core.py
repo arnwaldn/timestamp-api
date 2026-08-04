@@ -21,7 +21,6 @@ from sqlmodel import SQLModel, select
 from app.crypto import Hasher
 from app.models import Client
 
-
 # =============================================================================
 # CONFIGURATION
 # =============================================================================
@@ -86,12 +85,8 @@ class Settings(BaseSettings):
     # -------------------------------------------------------------------------
     # Rate Limiting
     # -------------------------------------------------------------------------
-    rate_limit_per_minute: int = Field(
-        default=60, description="Rate limit per minute per client"
-    )
-    rate_limit_per_hour: int = Field(
-        default=1000, description="Rate limit per hour per client"
-    )
+    rate_limit_per_minute: int = Field(default=60, description="Rate limit per minute per client")
+    rate_limit_per_hour: int = Field(default=1000, description="Rate limit per hour per client")
 
     # -------------------------------------------------------------------------
     # Security

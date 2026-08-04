@@ -3,11 +3,12 @@
 import logging
 import sys
 import uuid
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -54,7 +55,7 @@ limiter = Limiter(key_func=get_client_identifier)
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI):
+async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan handler for startup/shutdown events."""
     # Startup
     logger.info(f"Starting {settings.app_name} v{settings.app_version}")
@@ -121,11 +122,13 @@ Cette API permet de créer des preuves d'antériorité horodatées pour vos docu
 
     # Rate limiting
     app.state.limiter = limiter
-    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[arg-type]
 
     # Request ID middleware
     @app.middleware("http")
-    async def add_request_id(request: Request, call_next):
+    async def add_request_id(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
         """Add request ID to each request for tracing."""
         request_id = str(uuid.uuid4())[:8]
         request.state.request_id = request_id
@@ -139,7 +142,9 @@ Cette API permet de créer des preuves d'antériorité horodatées pour vos docu
     # -------------------------------------------------------------------------
 
     @app.exception_handler(RequestValidationError)
-    async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    async def validation_exception_handler(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
         """Handle validation errors with structured response."""
         # Sanitize errors to ensure JSON serializable
         # The ctx field may contain non-serializable objects like ValueError
@@ -150,7 +155,11 @@ Cette API permet de créer des preuves d'antériorité horodatées pour vos docu
                 if key == "ctx" and isinstance(value, dict):
                     # Sanitize context values
                     sanitized_err[key] = {
-                        k: str(v) if not isinstance(v, (str, int, float, bool, type(None), list, dict)) else v
+                        k: (
+                            str(v)
+                            if not isinstance(v, (str, int, float, bool, type(None), list, dict))
+                            else v
+                        )
                         for k, v in value.items()
                     }
                 elif not isinstance(value, (str, int, float, bool, type(None), list, dict, tuple)):
@@ -169,7 +178,7 @@ Cette API permet de créer des preuves d'antériorité horodatées pour vos docu
         )
 
     @app.exception_handler(Exception)
-    async def generic_exception_handler(request: Request, exc: Exception):
+    async def generic_exception_handler(request: Request, exc: Exception) -> JSONResponse:
         """Handle unexpected errors."""
         logger.exception(f"Unhandled exception: {exc}")
         return JSONResponse(

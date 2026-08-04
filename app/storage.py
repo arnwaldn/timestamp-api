@@ -132,7 +132,8 @@ class S3Client:
                 Key=key,
             )
             content = response["Body"].read().decode("utf-8")
-            return json.loads(content)
+            attestation: dict[str, Any] = json.loads(content)
+            return attestation
 
         except ClientError as e:
             if e.response["Error"]["Code"] == "NoSuchKey":

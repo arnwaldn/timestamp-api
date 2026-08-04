@@ -7,8 +7,7 @@ This module contains:
 
 import re
 from datetime import UTC, datetime
-from enum import Enum
-from typing import TYPE_CHECKING
+from enum import StrEnum
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
@@ -31,14 +30,14 @@ SHA256_HEX_PATTERN = re.compile(r"^[a-f0-9]{64}$")
 # =============================================================================
 
 
-class EventType(str, Enum):
+class EventType(StrEnum):
     """Type of proof event."""
 
     CREATION = "CREATION"  # Initial timestamp
     # Future: RENEWAL, TRANSFER, etc.
 
 
-class BillingEventType(str, Enum):
+class BillingEventType(StrEnum):
     """Type of billing event."""
 
     PROOF_CREATED = "PROOF_CREATED"  # Charge for timestamp creation
@@ -93,8 +92,14 @@ class Client(ClientBase, table=True):
     )
 
     # Timestamps
-    created_at: datetime = SQLField(default_factory=_utcnow, sa_type=sa.DateTime(timezone=True))
-    updated_at: datetime = SQLField(default_factory=_utcnow, sa_type=sa.DateTime(timezone=True))
+    created_at: datetime = SQLField(
+        default_factory=_utcnow,
+        sa_type=sa.DateTime(timezone=True),  # type: ignore[call-overload]
+    )
+    updated_at: datetime = SQLField(
+        default_factory=_utcnow,
+        sa_type=sa.DateTime(timezone=True),  # type: ignore[call-overload]
+    )
 
     # Relationships
     proofs: list["Proof"] = Relationship(back_populates="client")
@@ -187,7 +192,7 @@ class Proof(ProofBase, table=True):
     # Timestamp (UTC, microsecond precision)
     timestamp_utc: datetime = SQLField(
         default_factory=_utcnow,
-        sa_type=sa.DateTime(timezone=True),
+        sa_type=sa.DateTime(timezone=True),  # type: ignore[call-overload]
         description="Exact UTC timestamp of proof creation",
     )
 
@@ -294,7 +299,10 @@ class BillingEvent(SQLModel, table=True):
 
     # Metadata
     description: str = SQLField(max_length=255, default="")
-    created_at: datetime = SQLField(default_factory=_utcnow, sa_type=sa.DateTime(timezone=True))
+    created_at: datetime = SQLField(
+        default_factory=_utcnow,
+        sa_type=sa.DateTime(timezone=True),  # type: ignore[call-overload]
+    )
 
     # Relationships
     client: "Client" = Relationship(back_populates="billing_events")
