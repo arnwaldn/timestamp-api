@@ -1,8 +1,10 @@
 # Timestamp API - Preuve d'Anteriorite B2B
 
 > API professionnelle de certification d'anteriorite par horodatage cryptographique.
-> Signee Ed25519, base append-only, conforme ISO 27001.
+> Signature Ed25519, chainage des preuves, base append-only.
+> Le document ne quitte jamais le poste du client : seule son empreinte SHA-256 est transmise.
 
+[![CI](https://github.com/arnwaldn/timestamp-api/actions/workflows/ci.yml/badge.svg)](https://github.com/arnwaldn/timestamp-api/actions/workflows/ci.yml)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-green.svg)](https://fastapi.tiangolo.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -50,8 +52,9 @@ cd timestamp-api
 cp .env.example .env
 
 # Generer les cles Ed25519 (IMPORTANT: a faire une seule fois)
-python -c "from app.core.crypto import Ed25519Signer; print(Ed25519Signer.generate_keypair())"
-# Copier private_key dans ED25519_PRIVATE_KEY du .env
+python -c "from app.crypto import Ed25519Signer; priv, pub = Ed25519Signer.generate_keypair(); print('Privee:', priv); print('Publique:', pub)"
+# Copier la cle privee dans ED25519_PRIVATE_KEY_B64 du .env
+# (raccourci equivalent : make generate-keys)
 
 # Demarrer les services
 docker-compose up -d
@@ -86,7 +89,7 @@ Variables d'environnement (`.env`):
 | Variable | Description | Defaut |
 |----------|-------------|--------|
 | `DATABASE_URL` | URL PostgreSQL | `postgresql+asyncpg://...` |
-| `ED25519_PRIVATE_KEY` | Cle privee base64 (32 bytes) | **Obligatoire** |
+| `ED25519_PRIVATE_KEY_B64` | Cle privee base64 (32 bytes) | **Obligatoire** |
 | `ED25519_KEY_ID` | Identifiant de la cle | `key-2025-01` |
 | `S3_ENDPOINT_URL` | URL MinIO/S3 | `http://minio:9000` |
 | `S3_ACCESS_KEY` | Cle d'acces S3 | `minioadmin` |
@@ -390,7 +393,7 @@ docker-compose -f docker-compose.yml up -d
 ### Checklist Pre-Production
 
 - [ ] Generer nouvelle paire de cles Ed25519
-- [ ] Configurer `ED25519_PRIVATE_KEY` (garder secrete!)
+- [ ] Configurer `ED25519_PRIVATE_KEY_B64` (garder secrete!)
 - [ ] Publier la cle publique sur `/api/v1/status`
 - [ ] Configurer PostgreSQL avec backups
 - [ ] Configurer MinIO/S3 avec retention
@@ -407,19 +410,80 @@ docker-compose -f docker-compose.yml up -d
 - **Logs structures** - Sans donnees personnelles (PII)
 - **Rate limiting** - Protection contre abus
 
+## Portee juridique de la preuve
+
+Cette section est volontairement explicite : sur un service qui se vend sur la
+confiance, une allegation excessive se retourne au premier interlocuteur averti.
+
+**Ce que l'attestation etablit :**
+
+- Qu'une empreinte SHA-256 donnee a ete presentee au service a une date UTC donnee.
+- Que cette empreinte n'a pas ete modifiee depuis, la signature Ed25519 et le
+  chainage des preuves rendant toute alteration detectable.
+- Que la preuve s'inscrit dans une chaine ordonnee et dans une base ou les
+  declencheurs PostgreSQL interdisent `UPDATE` et `DELETE`.
+
+**Ce que l'attestation n'etablit pas :**
+
+- **Ce n'est pas un horodatage qualifie eIDAS** ni un jeton RFC 3161 : la preuve
+  est auto-signee par l'exploitant du service, non par un tiers de confiance
+  qualifie inscrit sur une liste de confiance europeenne.
+- **Ce n'est pas un archivage a valeur probatoire NF Z42-013.**
+- Elle ne dit rien de la paternite du document, ni de son contenu, que le
+  service ne recoit jamais.
+- Elle vaut ce que vaut la protection de la cle privee de signature : la
+  rotation et la conservation de cette cle relevent de l'exploitant.
+
+En droit francais, la preuve est libre entre professionnels (art. L110-3 du Code
+de commerce) et une attestation technique de ce type a un poids reel dans un
+faisceau d'indices. Elle ne se substitue pas a un horodatage qualifie lorsque la
+loi ou le contrat en exige un.
+
+Ce depot ne revendique aucune certification. En particulier, **aucune conformite
+ISO 27001 n'est affirmee** : cette norme certifie le systeme de management de la
+securite d'une organisation, pas un logiciel.
+
+## Qualite
+
+L'integration continue (`.github/workflows/ci.yml`) execute a chaque `push` et
+chaque pull request :
+
+| Etape | Outil | Portee |
+|-------|-------|--------|
+| Lint | ruff | 9 familles de regles sur `app` et `tests` |
+| Formatage | black | verification stricte, ligne a 100 |
+| Typage | mypy | mode `strict`, sans erreur |
+| Tests | pytest | 45 tests, SQLite en memoire, rapport de couverture |
+
+```bash
+make lint    # ruff + mypy
+make format  # ruff --fix + black
+make test    # pytest avec couverture
+```
+
 ## Tarification
 
 | Evenement | Prix |
 |-----------|------|
-| Creation de preuve (CREATION) | 0.05€ |
-| Modification (MODIFICATION) | 0.05€ |
-| Suppression (DELETION) | 0.05€ |
+| Creation de preuve (`CREATION`) | 0.05€ |
 | Verification publique | Gratuit |
 
-## License
+`CREATION` est aujourd'hui le seul type d'evenement facturable expose par
+`EventType` (`app/models.py`). Les types complementaires envisages (renouvellement,
+transfert) ne sont pas implementes.
 
-MIT License - voir [LICENSE](LICENSE)
+Le tarif de 0.05 EUR par evenement est la valeur par defaut du modele de
+donnees, fournie a titre d'exemple d'implementation d'une facturation prepayee.
+Ce depot est un projet de demonstration technique : il n'y a pas de service
+heberge derriere, et donc pas d'offre commerciale attachee a ce tarif.
 
-## Support
+## Licence
 
-Pour questions ou support technique, contacter l'equipe de developpement.
+Licence MIT - voir [LICENSE](LICENSE).
+
+Copyright (c) 2026 Arnaud Porcel.
+
+## Auteur
+
+Arnaud Porcel - developpeur freelance full-stack.
+Questions, remarques et signalements : [ouvrir une issue](https://github.com/arnwaldn/timestamp-api/issues).
